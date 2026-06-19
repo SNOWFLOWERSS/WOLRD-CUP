@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block head %}
+<style>
+.score-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+  background: #0f3460; border-radius: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.score-teams { flex: 1; min-width: 160px; font-weight: 600; color: #fff; font-size: 0.9rem; }
+.score-meta { font-size: 0.75rem; color: #aaa; margin-top: 2px; }
+.score-inputs { display: flex; align-items: center; gap: 8px; }
+.score-inputs input { width: 52px; text-align: center; font-size: 1rem; font-weight: 700; }
+.score-status { font-size: 0.8rem; min-width: 100px; }
+.btn-save-score { background: #27ae60; color:#fff; border:none; border-radius:6px;
+  padding: 7px 14px; cursor:pointer; font-size:0.85rem; font-weight:600; }
+.btn-save-score:hover { background: #2ecc71; }
+.btn-clear { background: #555; color:#aaa; border:none; border-radius:6px;
+  padding: 7px 10px; cursor:pointer; font-size:0.8rem; }
+.day-sep { color: #ffd700; font-weight: 600; font-size: 0.85rem;
+  margin: 16px 0 6px; padding-left: 4px; border-left: 3px solid #ffd700; padding-left: 10px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+  <div>
+    <h2 style="margin-bottom:4px;">⚙️ Trang Quản Trị BTC</h2>
+    <span style="color:#aaa; font-size:0.85rem;">Nhập tỷ số sau mỗi trận</span>
+  </div>
+  <div>
+    <a href="/admin/users" class="btn btn-success" style="margin-right:8px;">👥 Tài khoản</a>
+    <a href="/admin/export" class="btn btn-gold" style="margin-right:8px;">📥 Xuất Excel</a>
+    <a href="/admin/logout" style="color:#aaa; font-size:0.85rem;">Đăng xuất</a>
+  </div>
+</div>
+
+<div class="card">
+  <h2>📋 Nhập Kết Quả Trận Đấu</h2>
+  <p style="color:#aaa; font-size:0.83rem; margin-bottom:16px;">
+    Nhập tỷ số → Bấm <strong>Lưu</strong>. Tỷ số sẽ cập nhật ngay lên bảng xếp hạng.
+  </p>
+
+  {% set current_day = namespace(val='') %}
+  {% for m in matches %}
+    {% if m.ngay != current_day.val %}
+      {% set current_day.val = m.ngay %}
+      <div class="day-sep">📅 {{ m.ngay }} ({{ m.thu }})</div>
+    {% endif %}
+
+    {% set sc = scores.get(m.stt|string, {}) %}
+    <div class="score-row" id="row-{{ m.stt }}">
+      <div class="score-teams">
+        <div>{{ m.stt }}. {{ m.home }} vs {{ m.away }}</div>
+        <div class="score-meta">{{ m.vong }}{% if m.keo is not none %} | Kèo: {{ m.keo }}{% endif %}</div>
+      </div>
+      <div class="score-inputs">
+        <input type="number" min="0" max="99" id="h-{{ m.stt }}"
+               value="{{ sc.get('home', '') }}" placeholder="–">
+        <span style="color:#ffd700; font-weight:700;">–</span>
+        <input type="number" min="0" max="99" id="a-{{ m.stt }}"
+               value="{{ sc.get('away', '') }}" placeholder="–">
+      </div>
+      <button class="btn-save-score" onclick="saveScore({{ m.stt }})">💾 Lưu</button>
+      <button class="btn-clear" onclick="clearScore({{ m.stt }})">✕</button>
+      <div class="score-status" id="status-{{ m.stt }}">
+        {% if sc.get('home') is not none %}
+          <span style="color:#2ecc71;">✓ Đã có kết quả</span>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="toast" id="toast" style="
+  position:fixed; top:70px; right:20px;
+  background:#27ae60; color:#fff; padding:12px 20px;
+  border-radius:8px; font-weight:600; opacity:0;
+  transition:opacity 0.3s; z-index:200; pointer-events:none;">
+</div>
+
+<script>
+async function saveScore(stt) {
+  const home = document.getElementById('h-' + stt).value;
+  const away = document.getElementById('a-' + stt).value;
+  if (home === '' || away === '') { showToast('Nhập đủ 2 tỷ số!', '#c0392b'); return; }
+  
+  const res = await fetch('/api/score', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({match_stt: stt, home, away})
+  });
+  const data = await res.json();
+  if (data.ok) {
+    showToast(`✓ Trận ${stt}: ${home} – ${away}`, '#27ae60');
+    document.getElementById('status-' + stt).innerHTML = '<span style="color:#2ecc71;">✓ Đã lưu</span>';
+  }
+}
+
+async function clearScore(stt) {
+  if (!confirm('Xóa kết quả trận ' + stt + '?')) return;
+  document.getElementById('h-' + stt).value = '';
+  document.getElementById('a-' + stt).value = '';
+  const res = await fetch('/api/score', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({match_stt: stt, home: '', away: ''})
+  });
+  const data = await res.json();
+  if (data.ok) {
+    showToast('Đã xóa kết quả trận ' + stt, '#e67e22');
+    document.getElementById('status-' + stt).innerHTML = '';
+  }
+}
+
+function showToast(msg, color) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = color;
+  t.style.opacity = '1';
+  setTimeout(() => t.style.opacity = '0', 2500);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="text-align:center; padding:20px;">
+  <h2 style="font-size:1.4rem;">🏆 Bảng Xếp Hạng</h2>
+  <p style="color:#aaa; font-size:0.85rem; margin-top:6px;">Cập nhật theo kết quả thực tế</p>
+</div>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Tên</th>
+        <th>Hệ số</th>
+        <th style="color:#2ecc71;">✅ Thắng</th>
+        <th style="color:#e74c3c;">❌ Thua</th>
+        <th style="color:#aaa;">⏳ Chờ</th>
+        <th style="color:#f39c12;">💰 Tiền thua (k)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in results %}
+      <tr>
+        <td style="color:#ffd700; font-weight:700;">{{ loop.index }}</td>
+        <td style="font-weight:600; color:#fff;">{{ r.name }}</td>
+        <td style="color:#aaa;">×{{ r.heso }}</td>
+        <td style="color:#2ecc71; font-weight:700;">{{ r.thang }}</td>
+        <td style="color:#e74c3c; font-weight:700;">{{ r.thua }}</td>
+        <td style="color:#888;">{{ r.cho }}</td>
+        <td style="color:#f39c12; font-weight:700;">
+          {% if r.tien_thua > 0 %}{{ r.tien_thua }}k{% else %}—{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>📋 Chi Tiết Từng Trận</h2>
+  <div style="overflow-x:auto;">
+    <table style="font-size:0.78rem;">
+      <thead>
+        <tr>
+          <th>Trận</th>
+          {% for p in players %}
+          <th style="white-space:nowrap;">{{ p.name.split()[0] }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in matches %}
+        {% set sc = scores.get(m.stt|string, {}) %}
+        {% set ket_qua = calc_result(m.keo, sc.get('home'), sc.get('away')) %}
+        <tr>
+          <td style="white-space:nowrap; color:#aaa;">
+            {{ m.home[:6] }} vs {{ m.away[:6] }}
+            {% if sc.get('home') is not none %}
+            <br><span style="color:#fff;">{{ sc.get('home') }}-{{ sc.get('away') }}</span>
+            {% if ket_qua == 'TREN' %}<span style="color:#e74c3c;"> T</span>
+            {% elif ket_qua == 'DUOI' %}<span style="color:#3498db;"> D</span>
+            {% elif ket_qua == 'HOA' %}<span style="color:#f1c40f;"> H</span>{% endif %}
+            {% endif %}
+          </td>
+          {% for p in players %}
+          {% set pick = picks.get(p.stt|string, {}).get(m.stt|string, '') %}
+          <td style="text-align:center;">
+            {% if ket_qua is none %}
+              {% if pick == 'T' %}<span style="color:#e74c3c;">T</span>
+              {% elif pick == 'D' %}<span style="color:#3498db;">D</span>
+              {% else %}<span style="color:#444;">–</span>{% endif %}
+            {% elif ket_qua == 'HOA' %}
+              <span style="color:#f1c40f;">🔄</span>
+            {% else %}
+              {% set win = (pick == 'T' and ket_qua == 'TREN') or (pick == 'D' and ket_qua == 'DUOI') %}
+              {% if not pick %}
+                <span style="color:#444;">–</span>
+              {% elif win %}
+                <span style="color:#2ecc71;">✓</span>
+              {% else %}
+                <span style="color:#e74c3c;">✗</span>
+              {% endif %}
+            {% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="text-align:center; padding: 30px 20px;">
+  <div style="font-size: 3rem; margin-bottom: 10px;">🔥⚽🏆</div>
+  <h1 style="color:#ffd700; font-size:1.6rem; margin-bottom:8px;">CHẢO LỬA WORLD CUP 2026</h1>
+  <p style="color:#aaa; margin-bottom:6px;">Chọn tên của bạn để nhập kèo dự đoán</p>
+  <p style="color:#888; font-size:0.82rem;">⏰ Chốt kèo: 18:00 mỗi ngày | T7-CN chốt vào T6 cùng tuần</p>
+</div>
+
+<div class="card">
+  <h2>👥 Chọn người chơi</h2>
+  <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px;">
+    {% for p in players %}
+    <a href="/chon/{{ p.stt }}" style="
+      display:block; padding: 12px 15px;
+      background: #0f3460;
+      border: 1px solid #1a4a8a;
+      border-radius: 10px;
+      text-decoration: none;
+      color: #e0e0e0;
+      transition: all 0.2s;
+    " onmouseover="this.style.borderColor='#ffd700';this.style.background='#1a4a8a'"
+       onmouseout="this.style.borderColor='#1a4a8a';this.style.background='#0f3460'">
+      <div style="font-weight:600; color:#fff;">{{ p.name }}</div>
+      <div style="font-size:0.78rem; color:#aaa; margin-top:3px;">
+        {{ p.chucvu }} — ×{{ p.heso }}
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+
+<div style="text-align:center; margin-top:10px;">
+  <a href="/xem" class="btn btn-gold">🏆 Xem Bảng Xếp Hạng</a>
+</div>
+{% endblock %}

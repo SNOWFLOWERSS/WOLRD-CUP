@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block head %}
+<style>
+.match-card {
+  background: #0f3460; border: 1px solid #1a4a8a;
+  border-radius: 10px; padding: 14px 16px; margin-bottom: 10px;
+}
+.match-card.locked { border-color: #333; background: #111; opacity: 0.75; }
+.match-teams { font-size: 1rem; font-weight: 600; color: #fff; }
+.match-meta { font-size: 0.78rem; color: #aaa; margin-top:2px; }
+.keo-info { font-size: 0.82rem; color: #f39c12; margin: 8px 0; }
+.btn-pick {
+  display: inline-block; padding: 9px 18px; border-radius: 8px;
+  border: 2px solid transparent; cursor: pointer; font-size: 0.88rem;
+  font-weight: 700; transition: all 0.15s; margin-right: 8px;
+  background: transparent;
+}
+.btn-T { border-color: #c0392b; color: #e74c3c; }
+.btn-T.active, .btn-T:hover:not([disabled]) { background: #c0392b; color: #fff; }
+.btn-D { border-color: #2980b9; color: #3498db; }
+.btn-D.active, .btn-D:hover:not([disabled]) { background: #2980b9; color: #fff; }
+.day-header {
+  background: linear-gradient(135deg,#1a1a3e,#0f3460);
+  border-left: 4px solid #ffd700; padding: 8px 14px;
+  margin: 18px 0 8px; border-radius: 0 8px 8px 0;
+  font-size: 0.88rem; color: #ffd700; font-weight: 600;
+}
+.result-badge { font-size:0.82rem; margin-top:8px; padding:5px 10px;
+  border-radius:6px; display:inline-block; }
+.toast {
+  position:fixed; top:70px; right:20px; padding:12px 20px;
+  border-radius:8px; font-weight:600; opacity:0;
+  transition:opacity 0.3s; z-index:200; pointer-events:none;
+}
+.stat-bar { display:flex; gap:10px; flex-wrap:wrap; margin-top:6px; }
+.stat { padding:4px 12px; border-radius:20px; font-size:0.8rem; font-weight:600; }
+</style>
+{% endblock %}
+{% block content %}
+
+<!-- Header -->
+<div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+  <div>
+    <h2 style="margin-bottom:4px;">⚽ {{ player.name }}</h2>
+    <div class="stat-bar">
+      <span class="stat" style="background:#1a4a8a; color:#aaa;">{{ player.chucvu }}</span>
+      <span class="stat" style="background:#2d1a3e; color:#c39bd3;">Hệ số ×{{ player.heso }}</span>
+    </div>
+  </div>
+  <a href="/logout" style="color:#aaa; font-size:0.85rem; text-decoration:none;">🚪 Đăng xuất</a>
+</div>
+
+<div class="alert alert-warning">
+  ⏰ Kèo chốt lúc <strong>18:00</strong> trước ngày thi đấu. T7–CN chốt vào <strong>T6</strong> cùng tuần.
+</div>
+
+{% set links = namespace(day='') %}
+{% for m in matches %}
+  {% if m.ngay != links.day %}
+    {% set links.day = m.ngay %}
+    <div class="day-header">📅 {{ m.ngay }} ({{ m.thu }})</div>
+  {% endif %}
+
+  <div class="match-card {% if m.locked %}locked{% endif %}" id="match-{{ m.stt }}">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+      <div>
+        <div class="match-teams">{{ m.home }} vs {{ m.away }}</div>
+        <div class="match-meta">Trận {{ m.stt }} · {{ m.vong }} · {{ "{:,.0f}".format(m.mucCuoc) }}đ</div>
+      </div>
+      {% if m.locked %}<span class="locked-badge">🔒 Đã chốt</span>{% endif %}
+    </div>
+
+    {% if m.keo is not none %}
+    <div class="keo-info">
+      🎯 Kèo chấp <strong>{{ m.keo }}</strong>
+      {% if m.keo > 0 %} — {{ m.home }} chấp {% elif m.keo == 0 %} — Đồng banh{% endif %}
+    </div>
+    {% else %}
+    <div class="keo-info" style="color:#666;">⚠️ Chưa có kèo — Admin chưa cập nhật</div>
+    {% endif %}
+
+    <!-- Pick buttons -->
+    <div>
+      {% if not m.locked %}
+        <button class="btn-pick btn-T {% if m.pick=='T' %}active{% endif %}"
+                onclick="pick({{ m.stt }},'T',this)">🔺 CỬA TRÊN · {{ m.home }}</button>
+        <button class="btn-pick btn-D {% if m.pick=='D' %}active{% endif %}"
+                onclick="pick({{ m.stt }},'D',this)">🔻 CỬA DƯỚI · {{ m.away }}</button>
+        {% if m.pick %}
+        <button class="btn-pick" style="border-color:#444;color:#666;font-size:0.78rem;"
+                onclick="pick({{ m.stt }},'',this)">✕ Bỏ</button>
+        {% endif %}
+      {% else %}
+        {% if m.pick=='T' %}<span class="badge badge-T">🔺 CỬA TRÊN · {{ m.home }}</span>
+        {% elif m.pick=='D' %}<span class="badge badge-D">🔻 CỬA DƯỚI · {{ m.away }}</span>
+        {% else %}<span style="color:#555; font-size:0.83rem;">Không chọn (mặc định CỬA TRÊN)</span>{% endif %}
+      {% endif %}
+    </div>
+
+    <!-- Result display -->
+    {% if m.score_home is not none and m.score_away is not none %}
+    <div style="margin-top:10px; font-size:0.85rem; border-top:1px solid #1a4a8a; padding-top:10px;">
+      📊 <strong style="color:#fff;">{{ m.home }} {{ m.score_home }}–{{ m.score_away }} {{ m.away }}</strong>
+      {% if m.ket_qua_keo=='TREN' %}
+        <span style="color:#e74c3c; margin-left:8px;">✅ CỬA TRÊN THẮNG</span>
+        {% if m.pick=='T' %}<span class="result-badge" style="background:#0d4d2e;color:#2ecc71;">🟢 BẠN THẮNG</span>
+        {% elif m.pick=='D' %}<span class="result-badge" style="background:#4d0d0d;color:#e74c3c;">🔴 BẠN THUA</span>{% endif %}
+      {% elif m.ket_qua_keo=='DUOI' %}
+        <span style="color:#3498db; margin-left:8px;">⬇️ CỬA DƯỚI THẮNG</span>
+        {% if m.pick=='D' %}<span class="result-badge" style="background:#0d4d2e;color:#2ecc71;">🟢 BẠN THẮNG</span>
+        {% elif m.pick=='T' %}<span class="result-badge" style="background:#4d0d0d;color:#e74c3c;">🔴 BẠN THUA</span>{% endif %}
+      {% elif m.ket_qua_keo=='HOA' %}
+        <span style="color:#f1c40f; margin-left:8px;">⚖️ HÒA KÈO</span>
+        <span class="result-badge" style="background:#3d3400;color:#f1c40f;">🔄 Hoàn tiền</span>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+{% endfor %}
+
+<div class="toast" id="toast"></div>
+
+<script>
+async function pick(matchStt, val, btn) {
+  const card = document.getElementById('match-' + matchStt);
+  card.querySelectorAll('.btn-T,.btn-D').forEach(b => b.classList.remove('active'));
+  if (val) btn.classList.add('active');
+
+  const res = await fetch('/api/pick', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({match_stt: matchStt, pick: val})
+  });
+  const data = await res.json();
+
+  if (data.ok) {
+    showToast('✓ Đã lưu!', '#27ae60');
+    if (val === '') setTimeout(() => location.reload(), 300);
+  } else {
+    showToast('❌ ' + data.msg, '#c0392b');
+    card.querySelectorAll('.btn-T,.btn-D').forEach(b => b.classList.remove('active'));
+  }
+}
+
+function showToast(msg, color) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.background = color; t.style.opacity = '1';
+  setTimeout(() => t.style.opacity = '0', 2200);
+}
+</script>
+{% endblock %}

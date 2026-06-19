@@ -1,0 +1,76 @@
+# 🔥 Chảo Lửa World Cup 2026
+
+Web app cho phép thành viên group Zalo nhập kèo dự đoán và BTC nhập kết quả trận đấu.
+
+## Cấu trúc
+
+```
+chaolua/
+├── app.py              # Flask backend
+├── template.xlsx       # File Excel gốc (copy vào đây)
+├── requirements.txt
+├── render.yaml         # Config deploy Render
+├── data/               # Tự tạo khi chạy
+│   ├── picks.json      # Lựa chọn của người chơi
+│   └── scores.json     # Kết quả trận đấu
+└── templates/
+    ├── base.html
+    ├── index.html      # Trang chọn người chơi
+    ├── chon.html       # Trang nhập kèo
+    ├── xem.html        # Bảng xếp hạng
+    ├── admin_login.html
+    └── admin.html      # Trang BTC nhập tỷ số
+```
+
+## Deploy lên Render (miễn phí)
+
+### Bước 1: Tạo GitHub repo
+
+1. Vào https://github.com → New repository → đặt tên `chaolua-wc2026`
+2. Upload toàn bộ file trong folder này lên repo (kéo thả hoặc dùng git)
+3. **Quan trọng**: File `template.xlsx` phải được upload lên repo
+
+### Bước 2: Deploy trên Render
+
+1. Vào https://render.com → Đăng ký tài khoản miễn phí
+2. New → Web Service → Connect GitHub → chọn repo `chaolua-wc2026`
+3. Điền thông tin:
+   - **Name**: chaolua-wc2026
+   - **Region**: Singapore (gần VN nhất)
+   - **Branch**: main
+   - **Build Command**: `pip install -r requirements.txt`
+   - **Start Command**: `gunicorn app:app --bind 0.0.0.0:$PORT --workers 1`
+4. Environment Variables:
+   - `ADMIN_PASSWORD` = `(đặt mật khẩu của bạn)`
+   - `SECRET_KEY` = `(chuỗi random bất kỳ)`
+5. Bấm **Create Web Service**
+6. Đợi ~2 phút → Render cấp link dạng `https://chaolua-wc2026.onrender.com`
+
+### Bước 3: Thêm Persistent Disk (giữ dữ liệu)
+
+> Render free tier: server ngủ sau 15 phút không dùng → data có thể mất nếu không có disk
+
+1. Vào service → **Disks** → **Add Disk**
+2. Mount Path: `/opt/render/project/src/data`
+3. Size: 1 GB (miễn phí)
+
+## Sử dụng
+
+| Đường dẫn | Chức năng |
+|-----------|-----------|
+| `/` | Trang chọn tên người chơi |
+| `/chon/{stt}` | Trang nhập kèo của từng người |
+| `/xem` | Bảng xếp hạng công khai |
+| `/admin` | Trang BTC (mật khẩu: xem ADMIN_PASSWORD) |
+| `/admin/export` | Xuất file Excel cập nhật |
+
+## Đổi mật khẩu admin
+
+Sửa biến môi trường `ADMIN_PASSWORD` trong Render Dashboard → Environment.
+
+## Lưu ý quan trọng
+
+- File `template.xlsx` phải là file gốc Chảo Lửa chưa chỉnh sửa
+- Khi export Excel: picks và scores được ghi vào đúng ô trong file gốc
+- Formulas tính thắng/thua/tiền nộp vẫn hoạt động bình thường trong Excel
+- Render free tier: server "ngủ" sau 15 phút → lần đầu vào sẽ chờ ~30 giây để "thức dậy"

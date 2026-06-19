@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+  <h2>👥 Danh Sách Tài Khoản Người Chơi</h2>
+  <div>
+    <a href="/admin" class="btn btn-primary" style="margin-right:8px;">← Admin</a>
+    <a href="/admin/logout" style="color:#aaa; font-size:0.85rem;">Đăng xuất</a>
+  </div>
+</div>
+
+<div class="alert alert-warning">
+  🔑 Mật khẩu chung: <strong style="color:#ffd700; font-size:1.1rem;">{{ password }}</strong>
+  &nbsp;·&nbsp; Gửi thông tin đăng nhập cho từng người qua Zalo.
+</div>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Họ tên</th>
+        <th>Chức vụ</th>
+        <th>Hệ số</th>
+        <th style="color:#ffd700;">Tên đăng nhập</th>
+        <th>Mật khẩu</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in players %}
+      <tr>
+        <td style="color:#888;">{{ p.stt }}</td>
+        <td style="font-weight:600; color:#fff;">{{ p.name }}</td>
+        <td style="color:#aaa; font-size:0.83rem;">{{ p.chucvu }}</td>
+        <td style="color:#c39bd3;">×{{ p.heso }}</td>
+        <td>
+          <code style="background:#0a0a1a; padding:3px 10px; border-radius:6px;
+                       color:#ffd700; font-size:0.95rem; letter-spacing:0.5px;">
+            {{ p.username }}
+          </code>
+        </td>
+        <td><code style="color:#aaa;">{{ password }}</code></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card" style="background:#0d4d2e;">
+  <h2 style="color:#2ecc71; margin-bottom:12px;">📋 Mẫu tin nhắn gửi Zalo</h2>
+  <div style="background:#0a0a1a; padding:16px; border-radius:8px; font-size:0.85rem; line-height:2;">
+    🔥 <strong>CHẢO LỬA WORLD CUP 2026</strong><br>
+    🌐 Link: <span style="color:#ffd700;">[URL của bạn ở đây]</span><br><br>
+    {% for p in players %}
+    👤 <strong>{{ p.name }}</strong> → user: <code style="color:#ffd700;">{{ p.username }}</code> / pass: <code style="color:#aaa;">{{ password }}</code><br>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
